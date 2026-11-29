@@ -1,4 +1,4 @@
-[아스피린 합성.pptx](https://github.com/user-attachments/files/35570013/default.pptx)# 시스템 설계 문서
+# 시스템 설계 문서
 
 ## 사전 설정
  - 타겟 사용자 : 발표준비하는 개인
