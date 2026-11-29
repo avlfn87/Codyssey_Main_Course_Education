@@ -427,7 +427,8 @@ AI:
 
 Your PPTX file is ready
 ```
-파일
+[BCI_발표자료_데네브.pptx](https://github.com/user-attachments/files/35568235/BCI_._.pptx)
+
 ```
 16:9 와이드스크린 비율에 다크 미래지향적 톤으로 총 7장의 슬라이드를 모두 디자인해 뒀고, 각 슬라이드의 [ 사진 삽입 영역 ] 점선 박스에 추천 이미지들만 골라 넣으면 바로 발표장에 들고 가도 손색없을 거야.
 
