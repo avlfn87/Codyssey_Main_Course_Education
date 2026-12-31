@@ -1,0 +1,57 @@
+# Make Code > Run code > Python
+import base64
+import io
+import re
+import zipfile
+import xml.etree.ElementTree as ET
+
+def review(reason):
+    return dict(ok=False, name="", student_id="", reason=reason)
+
+def extract(encoded):
+    if not encoded:
+        return review("입력 누락")
+    if len(encoded) > 14000000:
+        return review("첨부파일 크기 초과")
+    raw = base64.b64decode(encoded, validate=True)
+    with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+        info = archive.getinfo("word/document.xml")
+        if info.file_size > 4000000:
+            return review("본문 크기 초과")
+        xml = archive.read(info)
+    if b"<!DOCTYPE" in xml or b"\x00" in xml:
+        return review("지원하지 않는 XML")
+    root = ET.fromstring(xml)
+    ns = root.tag.split("}")[0] + "}"
+    lines = []
+    for p in root.iter(ns + "p"):
+        parts = []
+        for node in p.iter():
+            if node.tag == ns + "t":
+                parts.append(node.text or "")
+            elif node.tag in (ns+"tab", ns+"br", ns+"cr"):
+                parts.append("\n")
+        lines.extend(s.strip() for s in "".join(parts).splitlines() if s.strip())
+    text = "\n".join(lines)
+    label = r"(?:이 *름|성 *명|학 *번)"
+    text = re.sub(r"[ ]+(?=" + label + r"(?=[ ：:]|$))", "\n", text, flags=re.M)
+    fields = {"name": [], "student_id": []}
+    rows = text.splitlines()
+    for i, line in enumerate(rows):
+        m = re.fullmatch("(" + label + r")(?=[:： ]|$) *[:：]? *(.*)", line)
+        if not m:
+            continue
+        key = "student_id" if m[1].startswith("학") else "name"
+        value = m[2] or (rows[i+1] if i+1 < len(rows) else "")
+        fields[key].append(value)
+    for key, pattern, title in [("name", r"[가-힣]{2,5}", "이름"),
+                                ("student_id", r"[0-9]{8}", "학번")]:
+        values = fields[key]
+        if len(values) != 1 or not re.fullmatch(pattern, values[0]) or values[0] in ("이름","학번","성명"):
+            return review(title + " 누락·중복 또는 형식 오류")
+    return dict(ok=True, name=fields["name"][0], student_id=fields["student_id"][0], reason="")
+
+try:
+    return extract(input.get("docx_base64"))
+except Exception as error:
+    return review("DOCX 읽기 실패 " + type(error).__name__)
